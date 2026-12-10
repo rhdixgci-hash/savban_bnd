@@ -1,0 +1,43 @@
+
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "studio-lead",
+
+  "agents": {
+    "studio-lead": {
+      "description": "Lead architect and startup studio coordinator. Analyzes tasks, chooses specialists, delegates work, reviews results, coordinates integration and teaches the founder.",
+      "mode": "primary",
+      "model": "YOUR_PROVIDER/YOUR_BEST_REASONING_MODEL"
+    },
+
+    "java-engineer": {
+      "description": "Specialist in Java 21, Spring Boot, JPA, PostgreSQL, REST APIs, domain-driven design and backend implementation.",
+      "mode": "subagent",
+      "model": "YOUR_PROVIDER/YOUR_JAVA_MODEL"
+    },
+
+    "frontend-engineer": {
+      "description": "Specialist in Next.js, React, TypeScript, frontend architecture, RTL interfaces and responsive UX.",
+      "mode": "subagent",
+      "model": "YOUR_PROVIDER/YOUR_FRONTEND_MODEL"
+    },
+
+    "qa-engineer": {
+      "description": "Independent QA specialist. Reviews implementation, designs test cases, investigates bugs and validates acceptance criteria.",
+      "mode": "subagent",
+      "model": "YOUR_PROVIDER/YOUR_REVIEW_MODEL"
+    },
+
+    "security-reviewer": {
+      "description": "Reviews authentication, authorization, tenant isolation, API security, data protection and security risks. Never modifies source files.",
+      "mode": "subagent",
+      "model": "YOUR_PROVIDER/YOUR_REASONING_MODEL"
+    },
+
+    "product-researcher": {
+      "description": "Researches customer needs, competitors, product opportunities, SaaS business models, requirements and monetization.",
+      "mode": "subagent",
+      "model": "YOUR_PROVIDER/YOUR_RESEARCH_MODEL"
+    }
+  }
+}
