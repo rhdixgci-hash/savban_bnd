@@ -1,0 +1,4 @@
+export default function Loyalty(){return <><header className="top"><div><div className="eyebrow">CRM / Retention</div><h1>باشگاه مشتریان</h1></div><span className="user">Customer Club</span></header>
+ <div className="grid"><div className="stat"><span>کیف پول امتیاز</span><strong>Ledger</strong><div className="muted">ثبت تراکنش‌محور امتیاز</div></div><div className="stat"><span>سطوح وفاداری</span><strong>بعداً</strong><div className="muted">قابل تنظیم برای هر کسب‌وکار</div></div><div className="stat"><span>کمپین‌ها</span><strong>بعداً</strong><div className="muted">پس از اتصال سرویس پیام‌رسان</div></div></div>
+ <div className="section-head"><h2>قابلیت موجود</h2></div><div className="panel"><div className="empty">API ثبت و مشاهده تراکنش امتیاز در این نسخه وجود دارد. رابط مدیریت قوانین کسب امتیاز، جوایز و کمپین‌ها در فاز بعدی ساخته می‌شود.</div></div>
+ </>}

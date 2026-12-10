@@ -1,0 +1,539 @@
+openapi: 3.1.0
+info:
+  title: Savarban Business API
+  version: 0.1.0
+  description: |
+    Organization-scoped REST API for the Savarban Business Platform.
+
+    SECURITY: the `organizationId` in the path is a scoping key, not authentication.
+    This starter has no identity provider, membership lookup or RBAC yet. Do not expose
+    it publicly with real customer data until those controls exist (see README).
+
+    Organizations are provisioned by onboarding (not implemented yet). Locally, the
+    `local` profile exposes `POST /api/v1/dev/seed` to create a demo tenant.
+servers:
+  - url: http://localhost:8086
+
+tags:
+  - name: Organization
+  - name: Branch
+  - name: Customer
+  - name: Catalog
+  - name: Service Order
+  - name: Loyalty
+  - name: Dashboard
+  - name: Dev
+
+paths:
+  /api/v1/organizations/{organizationId}:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Organization]
+      summary: Read the organization profile
+      responses:
+        "200":
+          description: Organization profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Organization" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Organization]
+      summary: Update the organization name and reporting currency
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OrganizationUpdateRequest" }
+      responses:
+        "200":
+          description: Updated organization
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Organization" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/branches:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Branch]
+      summary: List branches ordered by name
+      responses:
+        "200":
+          description: Branch list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Branch" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Branch]
+      summary: Create a branch
+      description: Branch `code` must be unique inside the organization (409 on duplicate).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BranchCreateRequest" }
+      responses:
+        "201":
+          description: Branch created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Branch" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/organizations/{organizationId}/branches/{branchId}:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/BranchId"
+    get:
+      tags: [Branch]
+      summary: Read one branch inside this organization
+      responses:
+        "200":
+          description: Branch
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Branch" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Branch]
+      summary: Replace branch profile and active state
+      description: Full replace. `active` is required so deactivation is never accidental.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BranchUpdateRequest" }
+      responses:
+        "200":
+          description: Updated branch
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Branch" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/customers:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Customer]
+      summary: List active customers, newest first
+      responses:
+        "200":
+          description: Customer list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Customer" }
+    post:
+      tags: [Customer]
+      summary: Create a business customer
+      description: A `branchId` must belong to this organization (404 otherwise).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CustomerCreateRequest" }
+      responses:
+        "201":
+          description: Customer created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Customer" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/customers/{customerId}:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/CustomerId"
+    get:
+      tags: [Customer]
+      summary: Read one customer in this organization
+      responses:
+        "200":
+          description: Customer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Customer" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/customers/{customerId}/loyalty:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/CustomerId"
+    get:
+      tags: [Loyalty]
+      summary: Read the loyalty balance and full transaction history
+      responses:
+        "200":
+          description: Loyalty summary
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoyaltySummary" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/customers/{customerId}/loyalty/transactions:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/CustomerId"
+    post:
+      tags: [Loyalty]
+      summary: Append a loyalty ledger transaction
+      description: |
+        `pointsDelta` cannot be zero, and a redemption cannot make the balance negative.
+        `type` is an uppercase ledger code (for example EARN, REDEEM, ADJUST); business
+        rules for how points are earned belong to configurable policies, not to this API.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoyaltyTransactionRequest" }
+      responses:
+        "201":
+          description: Transaction appended
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoyaltyTransactionResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/organizations/{organizationId}/catalog:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Catalog]
+      summary: List active products and services ordered by name
+      responses:
+        "200":
+          description: Catalog items
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Product" }
+    post:
+      tags: [Catalog]
+      summary: Create a product or service
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductCreateRequest" }
+      responses:
+        "201":
+          description: Catalog item created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /api/v1/organizations/{organizationId}/service-orders:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Service Order]
+      summary: List service orders, newest first
+      responses:
+        "200":
+          description: Service order list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ServiceOrder" }
+    post:
+      tags: [Service Order]
+      summary: Open a service order
+      description: The customer (and optional branch) must belong to this organization.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ServiceOrderCreateRequest" }
+      responses:
+        "201":
+          description: Service order created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServiceOrder" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/dashboard:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Dashboard]
+      summary: Organization activity counters
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DashboardSummary" }
+
+  /api/v1/dev/seed:
+    post:
+      tags: [Dev]
+      summary: Create local demo fixtures (local profile only)
+      description: |
+        Idempotent. Returns 404 when the `local` profile is not active, because the
+        controller is not registered in other profiles.
+      responses:
+        "200":
+          description: Demo tenant identifiers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SeedResult" }
+        "404":
+          description: Endpoint not available outside the local profile
+
+components:
+  parameters:
+    OrganizationId:
+      in: path
+      name: organizationId
+      required: true
+      description: Tenant scoping key. Not an authorization mechanism in this starter.
+      schema: { type: string, format: uuid }
+    BranchId:
+      in: path
+      name: branchId
+      required: true
+      schema: { type: string, format: uuid }
+    CustomerId:
+      in: path
+      name: customerId
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    BadRequest:
+      description: Validation or business-rule violation
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+    NotFound:
+      description: Resource missing in this organization
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+    Conflict:
+      description: Duplicate key, tenant-constraint collision or concurrent modification
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+
+  schemas:
+    ProblemDetail:
+      type: object
+      description: RFC 9457 problem details as produced by Spring.
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri }
+
+    Organization:
+      type: object
+      required: [id, name, slug, currency, active, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, maxLength: 140 }
+        slug: { type: string, maxLength: 60 }
+        currency: { type: string, pattern: '[A-Z]{3}' }
+        active: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    OrganizationUpdateRequest:
+      type: object
+      required: [name, currency]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 140 }
+        currency: { type: string, pattern: '[A-Z]{3}' }
+
+    Branch:
+      type: object
+      required: [id, organizationId, name, code, active, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        name: { type: string, maxLength: 140 }
+        code: { type: string, maxLength: 24, pattern: '[A-Z0-9][A-Z0-9-]{0,23}' }
+        city: { type: [string, "null"], maxLength: 80 }
+        address: { type: [string, "null"], maxLength: 300 }
+        active: { type: boolean }
+        createdAt: { type: string, format: date-time }
+
+    BranchCreateRequest:
+      type: object
+      required: [name, code]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 140 }
+        code: { type: string, maxLength: 24, pattern: '[A-Z0-9][A-Z0-9-]{0,23}' }
+        city: { type: string, maxLength: 80 }
+        address: { type: string, maxLength: 300 }
+
+    BranchUpdateRequest:
+      type: object
+      required: [name, active]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 140 }
+        city: { type: string, maxLength: 80 }
+        address: { type: string, maxLength: 300 }
+        active: { type: boolean }
+
+    Customer:
+      type: object
+      required: [id, fullName, active, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        fullName: { type: string, maxLength: 120 }
+        mobile: { type: [string, "null"], maxLength: 32 }
+        email: { type: [string, "null"], format: email, maxLength: 160 }
+        branchId: { type: [string, "null"], format: uuid }
+        notes: { type: [string, "null"], maxLength: 500 }
+        active: { type: boolean }
+        createdAt: { type: string, format: date-time }
+
+    CustomerCreateRequest:
+      type: object
+      required: [fullName]
+      properties:
+        fullName: { type: string, minLength: 1, maxLength: 120 }
+        mobile:
+          type: string
+          pattern: '[0-9+() -]{3,32}'
+          description: Optional. Digits, spaces, +, - or parentheses only.
+        email: { type: string, format: email, maxLength: 160 }
+        branchId: { type: string, format: uuid }
+        notes: { type: string, maxLength: 500 }
+
+    Product:
+      type: object
+      required: [id, name, unitPrice, currency, serviceItem, active, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, maxLength: 140 }
+        sku: { type: [string, "null"], maxLength: 40 }
+        unitPrice:
+          type: number
+          minimum: 0
+          description: Decimal money value; never a floating-point field in the database.
+        currency: { type: string, pattern: '[A-Z]{3}' }
+        serviceItem: { type: boolean }
+        active: { type: boolean }
+        createdAt: { type: string, format: date-time }
+
+    ProductCreateRequest:
+      type: object
+      required: [name, unitPrice, currency, serviceItem]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 140 }
+        sku: { type: string, maxLength: 40 }
+        unitPrice: { type: number, minimum: 0 }
+        currency: { type: string, pattern: '[A-Z]{3}' }
+        serviceItem: { type: boolean }
+
+    ServiceOrder:
+      type: object
+      required: [id, customerId, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        customerId: { type: string, format: uuid }
+        branchId: { type: [string, "null"], format: uuid }
+        vehicleReference: { type: [string, "null"], maxLength: 100 }
+        status:
+          type: string
+          description: Lifecycle state. Transitions are not exposed yet (see ROADMAP Phase 2).
+        description: { type: [string, "null"], maxLength: 1000 }
+        createdAt: { type: string, format: date-time }
+
+    ServiceOrderCreateRequest:
+      type: object
+      required: [customerId]
+      properties:
+        customerId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        vehicleReference: { type: string, maxLength: 100 }
+        description: { type: string, maxLength: 1000 }
+
+    LoyaltySummary:
+      type: object
+      required: [customerId, balance, transactions]
+      properties:
+        customerId: { type: string, format: uuid }
+        balance:
+          type: integer
+          format: int64
+          description: Derived from the ledger. Never edit directly.
+        transactions:
+          type: array
+          items: { $ref: "#/components/schemas/LoyaltyTransaction" }
+
+    LoyaltyTransaction:
+      type: object
+      required: [id, pointsDelta, type, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        pointsDelta: { type: integer, format: int64 }
+        type: { type: string, maxLength: 24 }
+        description: { type: string, maxLength: 300 }
+        createdAt: { type: string, format: date-time }
+
+    LoyaltyTransactionRequest:
+      type: object
+      required: [pointsDelta, type]
+      properties:
+        pointsDelta:
+          type: integer
+          format: int64
+          minimum: -1000000
+          maximum: 1000000
+          description: Positive to earn, negative to redeem or adjust. Zero is rejected.
+        type:
+          type: string
+          maxLength: 24
+          pattern: '[A-Z][A-Z0-9_]{0,23}'
+          description: Uppercase ledger code, for example EARN, REDEEM or ADJUST.
+        description: { type: string, maxLength: 300 }
+
+    LoyaltyTransactionResult:
+      type: object
+      required: [accountId, customerId, balance, transactionId, pointsDelta]
+      properties:
+        accountId: { type: string, format: uuid }
+        customerId: { type: string, format: uuid }
+        balance: { type: integer, format: int64 }
+        transactionId: { type: string, format: uuid }
+        pointsDelta: { type: integer, format: int64 }
+
+    DashboardSummary:
+      type: object
+      required: [customers, catalogItems, serviceOrders]
+      properties:
+        customers: { type: integer, format: int64 }
+        catalogItems: { type: integer, format: int64 }
+        serviceOrders: { type: integer, format: int64 }
+
+    SeedResult:
+      type: object
+      required: [organizationId, branchId, note]
+      properties:
+        organizationId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        note: { type: string }
