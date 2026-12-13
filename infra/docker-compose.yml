@@ -1,0 +1,24 @@
+name: savarban-business-platform
+
+services:
+  business-db:
+    image: postgres:16-alpine
+    container_name: savarban-business-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: savarban_business
+      POSTGRES_USER: savarban_business
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local_only_change_me}
+      TZ: UTC
+    ports:
+      - "127.0.0.1:5442:5432"
+    volumes:
+      - savarban_business_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U savarban_business -d savarban_business"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  savarban_business_data:
