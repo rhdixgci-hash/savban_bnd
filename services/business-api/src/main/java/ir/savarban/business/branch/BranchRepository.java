@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-class BranchRepository {
+public class BranchRepository {
     private final JdbcClient jdbc;
 
     BranchRepository(JdbcClient jdbc) {
@@ -25,7 +25,7 @@ class BranchRepository {
 
     void lock(UUID organizationId, UUID branchId) {
         jdbc.sql("""
-                        SELECT id FROM public.business_branches
+                        SELECT  FROM public.business_branches
                         WHERE organization_id = :org AND id = :branch
                         FOR UPDATE
                         """).param("org", organizationId).param("branch", branchId)

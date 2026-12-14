@@ -22,7 +22,7 @@ public class BranchService {
 
     @Transactional
     public CreatedBranch createBranch(UUID organizationId, String code, String name,
-                                      Set<BranchCapability> capabilities) {
+                                             Set<BranchCapability> capabilities) {
         Objects.requireNonNull(organizationId, "organizationId");
         if (code == null || !code.strip().matches("[A-Za-z0-9_-]{1,40}")) {
             throw new IllegalArgumentException("Branch code must be 1–40 letters, digits, underscores, or hyphens");
